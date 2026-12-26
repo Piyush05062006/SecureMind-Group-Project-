@@ -80,9 +80,3 @@ You need Python 3, Git, MySQL Server, a phone with the camera app, a Gemini API 
 
 In the video window, press `S` to select an object and `Q` to stop.
 
-## Limitations
-
-- The dashboard has no login, so do not expose it to the internet.
-- Accuracy has not been measured yet.
-- Similar-looking objects can be mistaken for each other.
-- Frames are sent to Google Gemini and clips are sent by email.
