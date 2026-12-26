@@ -54,7 +54,9 @@ FastAPI, YOLOv8, ByteTrack, OpenCV, LangGraph, Google Gemini, MySQL, HTML/CSS/Ja
 
 ## Setup (Windows)
 
-You need Python 3, Git, MySQL Server, a phone with an IP camera app, a Gemini API key and a Gmail App Password.
+You need Python 3, Git, MySQL Server, a phone with the camera app, a Gemini API key and a Gmail App Password.
+
+**Phone camera app:** [IP Webcam](https://play.google.com/store/apps/details?id=com.pas.webcam) (Android). Open it, tap **Start server** and use the IP address it shows.
 
 1. Clone and install:
 
