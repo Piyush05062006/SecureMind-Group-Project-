@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecureMind AI</title>
+<style>
+  :root {
+    --bg: #0b1020; --panel: #141b2f; --line: #26304d; --text: #e8ecf8;
+    --muted: #8e9ab8; --accent: #4f7cff; --green: #2fd28a; --red: #ff5d6c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: radial-gradient(1000px 500px at 80% -10%, #1d2a5c 0%, transparent 60%), var(--bg);
+  }
+  header, main { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+  header { display: flex; justify-content: space-between; align-items: center; padding-top: 28px; padding-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(135deg, var(--accent), #8a5cff); font-weight: 700; }
+  h1 { margin: 0; font-size: 22px; }
+  h2 { margin: 0 0 16px; font-size: 17px; }
+  .muted { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
+  .pill { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); font-size: 14px; font-weight: 600; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+  .pill.on .dot { background: var(--green); animation: pulse 1.6s infinite; }
+  .pill.off .dot { background: var(--red); }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 #2fd28a88; } 100% { box-shadow: 0 0 0 10px #2fd28a00; } }
+  main { display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; padding-bottom: 40px; }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; box-shadow: 0 10px 30px #0005; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+  input { width: 100%; margin-top: 6px; padding: 11px 12px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; outline: none; }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #4f7cff33; }
+  .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+  button { padding: 12px; font: inherit; font-weight: 600; color: var(--text); border-radius: 10px; cursor: pointer; border: 1px solid var(--line); background: transparent; transition: transform .1s, filter .2s; }
+  button:hover { filter: brightness(1.2); }
+  button:active { transform: scale(.97); }
+  #start { background: var(--accent); border-color: var(--accent); }
+  #stop { color: var(--red); border-color: #ff5d6c66; }
+  #message { min-height: 18px; margin-top: 12px; }
+  .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .head h2 { margin: 0; }
+  .count { font-size: 13px; color: var(--muted); }
+  .card { border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 12px; padding: 14px 16px; margin-top: 12px; background: #0e1427; }
+  .top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .card p { margin: 10px 0 14px; line-height: 1.55; font-size: 14px; }
+  .card a { display: inline-block; font-size: 13px; font-weight: 600; text-decoration: none; color: var(--text); padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); }
+  .card a:hover { border-color: var(--accent); background: #4f7cff22; }
+  .empty { text-align: center; padding: 40px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">SM</div>
+    <div>
+      <h1>SecureMind AI</h1>
+      <p class="muted">Smart surveillance with AI verification</p>
+    </div>
+  </div>
+  <div class="pill" id="pill"><span class="dot"></span><span id="status">Checking...</span></div>
+</header>
+<main>
+  <section>
+    <h2>Camera</h2>
+    <label>Phone IP address <input id="ip" placeholder="192.168.1.5"></label>
+    <label>Port <input id="port" type="number" value="8080"></label>
+    <label>Send alerts to <input id="email" type="email" placeholder="Default email"></label>
+    <div class="buttons">
+      <button id="start">Start camera</button>
+      <button id="stop">Stop camera</button>
+    </div>
+    <p id="message" class="muted"></p>
+  </section>
+  <section>
+    <div class="head"><h2>Incidents</h2><span class="count" id="count"></span></div>
+    <div id="list"></div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+
+function add(parent, tag, text, cls) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  parent.appendChild(el);
+  return el;
+}
+
+async function getJson(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+
+function setStatus(text, cls) {
+  $("status").textContent = text;
+  $("pill").className = "pill " + cls;
+}
+
+async function refresh() {
+  try {
+    const s = await getJson("/api/camera/status");
+    setStatus(s.running ? "Camera running" : "Camera stopped", s.running ? "on" : "off");
+  } catch {
+    setStatus("Server not reachable", "off");
+  }
+  try {
+    const items = await getJson("/api/incidents/");
+    $("list").replaceChildren();
+    $("count").textContent = items.length + " total";
+    if (!items.length) add($("list"), "p", "No incidents yet.", "muted empty");
+    for (const i of items) {
+      const card = add($("list"), "div", "", "card");
+      const top = add(card, "div", "", "top");
+      add(top, "b", "Object #" + i.item_id);
+      // Database stores UTC without a timezone marker.
+      add(top, "span", new Date(i.timestamp + "Z").toLocaleString(), "muted");
+      add(card, "p", i.agent_reasoning || "No reasoning recorded.");
+      add(card, "a", "Download clip").href = "/api/incidents/" + i.id + "/video";
+    }
+  } catch {
+    $("count").textContent = "";
+    $("list").textContent = "Could not load incidents.";
+  }
+}
+
+for (const action of ["start", "stop"]) {
+  $(action).onclick = async () => {
+    let url = "/api/camera/" + action;
+    const ip = $("ip").value.trim();
+    if (action === "start") {
+      const email = $("email").value.trim();
+      const params = new URLSearchParams();
+      if (ip) {
+        params.set("ip", ip);
+        params.set("port", $("port").value || 8080);
+        localStorage.setItem("ip", ip);
+        localStorage.setItem("port", $("port").value);
+      }
+      if (email) params.set("email", email);
+      localStorage.setItem("email", email);
+      if (params.size) url += "?" + params;
+    }
+    const res = await fetch(url, { method: "POST" });
+    $("message").textContent = !res.ok ? "Check the IP address, port and email."
+      : action === "start" ? "Connecting... If no video window opens, check the IP and phone app. A wrong IP can take over a minute to show Stopped." : "";
+    setTimeout(refresh, 1000);
+  };
+}
+
+$("ip").value = localStorage.getItem("ip") || "";
+$("port").value = localStorage.getItem("port") || 8080;
+$("email").value = localStorage.getItem("email") || "";
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>
